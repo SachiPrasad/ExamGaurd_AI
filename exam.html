@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamGuard AI — Active Exam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+</head>
+<body class="exam-page">
+
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen">
+    <div class="loading-content">
+      <div class="loading-logo">
+        <svg viewBox="0 0 48 48" fill="none" width="56">
+          <circle cx="24" cy="24" r="22" stroke="white" stroke-width="2" fill="none"/>
+          <circle cx="24" cy="18" r="6" fill="white" opacity="0.9"/>
+          <path d="M10 38c0-7.7 6.3-14 14-14s14 6.3 14 14" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <circle cx="36" cy="12" r="4" fill="#00E5A0"/>
+        </svg>
+      </div>
+      <h2>Initializing AI Monitoring...</h2>
+      <div class="loading-steps">
+        <div class="load-step" id="ls1"><span class="step-dot"></span> Loading face detection models</div>
+        <div class="load-step" id="ls2"><span class="step-dot"></span> Activating camera feed</div>
+        <div class="load-step" id="ls3"><span class="step-dot"></span> Starting integrity engine</div>
+      </div>
+      <div class="loading-bar-wrap">
+        <div class="loading-bar" id="loadBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Violation Popup -->
+  <div id="violationPopup" class="violation-popup" style="display:none"></div>
+
+  <!-- Exam Header -->
+  <header class="exam-header">
+    <div class="exam-brand">
+      <div class="logo-icon small-logo">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="22" stroke="white" stroke-width="2" fill="none"/>
+          <circle cx="24" cy="18" r="6" fill="white" opacity="0.9"/>
+          <path d="M10 38c0-7.7 6.3-14 14-14s14 6.3 14 14" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <circle cx="36" cy="12" r="4" fill="#00E5A0"/>
+        </svg>
+      </div>
+      <span>ExamGuard <em>AI</em></span>
+    </div>
+    <div class="exam-meta-header">
+      <span class="candidate-label">
+        <svg viewBox="0 0 24 24" fill="none" width="14"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="candidateName">Student001</span>
+      </span>
+      <span class="exam-id-label">EXAM-2024-AI-301</span>
+    </div>
+    <div class="exam-controls">
+      <div class="timer-box" id="timerBox">
+        <svg viewBox="0 0 24 24" fill="none" width="16"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="timer">30:00</span>
+      </div>
+      <button class="submit-btn" onclick="confirmSubmit()">Submit Exam</button>
+    </div>
+  </header>
+
+  <!-- Main Exam Area -->
+  <main class="exam-main">
+
+    <section class="question-panel">
+      <div class="question-progress">
+        <div class="progress-label">
+          <span id="qNum">Question 1</span>
+          <span id="qTotal">of 10</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:10%"></div>
+        </div>
+        <div class="q-dots" id="qDots"></div>
+      </div>
+
+      <div class="question-body" id="questionBody">
+        <div class="question-badge">Multiple Choice</div>
+        <h2 class="question-text" id="questionText">Loading question...</h2>
+        <div class="options-list" id="optionsList"></div>
+      </div>
+
+      <div class="question-nav">
+        <button class="nav-btn prev-btn" onclick="prevQuestion()" id="prevBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" width="16"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Previous
+        </button>
+        <div class="nav-center"><span id="navLabel">Answer to continue</span></div>
+        <button class="nav-btn next-btn" onclick="nextQuestion()" id="nextBtn">
+          Next
+          <svg viewBox="0 0 24 24" fill="none" width="16"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <aside class="monitor-panel">
+
+      <div class="camera-section">
+        <div class="cam-header">
+          <span class="rec-dot"></span>
+          <span>Live Monitoring</span>
+          <span class="face-status-badge" id="faceStatusBadge">Detecting...</span>
+        </div>
+        <div class="cam-wrap">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <div class="cam-footer">
+          <span id="faceStatus" class="face-status-text">Initializing...</span>
+        </div>
+      </div>
+
+      <div class="integrity-section">
+        <div class="integrity-header">
+          <span>Integrity Score</span>
+          <span id="integrityScore" class="score-value">100%</span>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-bar" id="scoreBar" style="width:100%"></div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stat-row">
+          <div class="stat-item">
+            <div class="stat-icon face-icon">
+              <svg viewBox="0 0 24 24" fill="none" width="16"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/><path d="M8 15s1.5 2 4 2 4-2 4-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-detail">
+              <span class="stat-val" id="faceCount">0</span>
+              <span class="stat-label">Face Alerts</span>
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-icon tab-icon">
+              <svg viewBox="0 0 24 24" fill="none" width="16"><path d="M18 8h1a4 4 0 0 1 0 8h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" stroke="currentColor" stroke-width="2"/><path d="M6 1v3M10 1v3M14 1v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-detail">
+              <span class="stat-val" id="tabCount">0</span>
+              <span class="stat-label">Tab Switches</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-section">
+        <div class="log-header">
+          <svg viewBox="0 0 24 24" fill="none" width="14"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 0 2-2h2a2 2 0 0 0 2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Violation Log
+        </div>
+        <div class="log-body" id="log">
+          <p class="log-empty">No violations recorded</p>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script src="js/exam.js"></script>
+</body>
+</html>
